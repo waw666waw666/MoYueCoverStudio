@@ -1,6 +1,26 @@
-# MoYueCoverStudio
+<h1 align="center">MoYueCoverStudio</h1>
 
-零依赖 HTML5 Canvas 2D 程序化书封生成引擎 & 离线烘焙质检工具，提供 **8 大独立流派 × 50 张不同构图（共 400 款）** 的书籍封面程序化绘制算法，内置 12 种安全文字区与实时 WCAG 对比度质量门禁。
+<p align="center">
+  <b>零依赖 HTML5 Canvas 2D 程序化书封生成引擎与离线烘焙质检工具</b><br>
+  <i>8 distinct editorial styles × 50 bespoke plates (400 total), 12 typography safe zones, live WCAG contrast measurement &amp; automated QA baking.</i>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22272e.svg?style=flat-square" alt="License"></a>
+  <a href="https://github.com/waw666waw666/MoYueCoverStudio/releases"><img src="https://img.shields.io/badge/Release-v3.0.0-0969da.svg?style=flat-square" alt="Release v3.0.0"></a>
+  <a href="https://waw666waw666.github.io/MoYueCoverStudio/"><img src="https://img.shields.io/badge/Live%20Studio-在线生成工作台-10b981.svg?style=flat-square" alt="Live Studio"></a>
+  <a href="https://github.com/waw666waw666/MoYueReader"><img src="https://img.shields.io/badge/Reader-MoYueReader-4b5563.svg?style=flat-square" alt="MoYueReader"></a>
+</p>
+
+<p align="center">
+  <a href="./README.md"><b>简体中文</b></a> |
+  <a href="./README_EN.md">English</a> |
+  <a href="https://waw666waw666.github.io/MoYueCoverStudio/">在线工作台</a> |
+  <a href="https://github.com/waw666waw666/MoYueReader">墨阅阅读器</a> |
+  <a href="https://waw666waw666.github.io/moyue-demo/">阅读器在线 Demo</a>
+</p>
+
+---
 
 本项目最初为离线 Android 阅读器 [墨阅 MoYueReader](https://github.com/waw666waw666/MoYueReader) 设计并生成内置 400 张静态 WebP 书封，现作为独立引擎开源，可直接用于博客封面、电子书书架（Calibre / Obsidian / 独立阅读器）与出版排印预览。
 
@@ -19,7 +39,7 @@
 
 ## 在线生成工作台（零构建纯静态）
 
-直接托管仓库根目录至 GitHub Pages 或本地启动静态服务器打开 `index.html`：
+直接访问 [在线工作台](https://waw666waw666.github.io/MoYueCoverStudio/) 或本地启动静态服务器打开 `index.html`：
 
 ```bash
 python -m http.server 8090
@@ -55,9 +75,3 @@ python scripts/bake.py --style minimal,song_classic --out ./dist/covers
 ## 许可协议
 
 [MIT License](LICENSE)
-
----
-
-## English Summary
-
-**MoYueCoverStudio** is a zero-dependency HTML5 Canvas 2D procedural book cover engine & offline baking pipeline featuring **8 distinct editorial styles x 50 bespoke compositions (400 plates total)**, 12 calibrated typography safe zones, live WCAG contrast measurement, and pairwise perceptual diversity checks. Originally crafted for [MoYueReader](https://github.com/waw666waw666/MoYueReader), open-sourced independently under MIT.
