@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>MoYueCoverStudio · 8 流派程序化书封生成引擎</title>
+  <meta name="description" content="零依赖 HTML5 Canvas 2D 程序化书籍封面生成引擎：8 大独立流派 × 50 张主题图版（400 款），内置 12 种安全文字区与实时 WCAG 对比度检测，一键导出 PNG / WebP。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111318'/%3E%3Crect x='16' y='12' width='32' height='40' rx='3' fill='none' stroke='%236fb3c8' stroke-width='3'/%3E%3Cpath d='M24 24h16M24 32h12' stroke='%23e8ecf2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    :root{
+      --bg:#0d0f13;
+      --surface:#14171d;
+      --surface2:#1c2028;
+      --border:rgba(255,255,255,0.09);
+      --border-hi:rgba(255,255,255,0.20);
+      --text:#d2d6df;
+      --heading:#f3f5f8;
+      --muted:#878e9c;
+      --accent:#6fb3c8;
+      --on-accent:#0a0e12;
+      --ok:#6ec498;
+      --warn:#e2b25c;
+      --stage-dot:rgba(255,255,255,0.06);
+      --ff:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+      --ff-serif:"Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif;
+      --ff-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    }
+    :root[data-theme="light"]{
+      --bg:#f2f3f5;
+      --surface:#ffffff;
+      --surface2:#e9ecf0;
+      --border:rgba(15,18,24,0.10);
+      --border-hi:rgba(15,18,24,0.24);
+      --text:#303540;
+      --heading:#111318;
+      --muted:#636b78;
+      --accent:#28688c;
+      --on-accent:#ffffff;
+      --ok:#1f7a53;
+      --warn:#9e6608;
+      --stage-dot:rgba(15,18,24,0.07);
+    }
+
+    html,body{
+      margin:0;padding:0;width:100%;height:100dvh;overflow:hidden;
+      background:var(--bg);color:var(--text);font-family:var(--ff);
+      -webkit-font-smoothing:antialiased;
+    }
+    button,input{font-family:inherit;outline:none}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    a{color:inherit;text-decoration:none}
+
+    .studio{
+      display:grid;
+      grid-template-columns:minmax(360px,430px) minmax(0,1fr);
+      width:100%;height:100dvh;overflow:hidden;
+    }
+
+    /* 左侧参数与 50 款图版精选栏（桌面单屏内仅图版格局部滚） */
+    .panel{
+      display:flex;flex-direction:column;gap:14px;
+      padding:18px 20px 16px;
+      background:var(--surface);border-right:1px solid var(--border);
+      min-height:0;overflow:hidden;
+    }
+    .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .mark{
+      width:30px;height:30px;border-radius:8px;flex-shrink:0;
+      display:inline-flex;align-items:center;justify-content:center;
+      background:var(--surface2);border:1px solid var(--border);color:var(--accent);
+    }
+    .b-title{font-size:15.5px;font-weight:700;color:var(--heading)}
+    .b-sub{font-size:11px;color:var(--muted)}
+
+    .icon-btn{
+      width:30px;height:30px;border-radius:8px;border:1px solid var(--border);
+      background:var(--bg);color:var(--text);
+      display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+    }
+    .icon-btn:hover{border-color:var(--border-hi);color:var(--heading)}
+
+    .sec{display:flex;flex-direction:column;gap:7px;flex-shrink:0}
+    .sec.grow{flex:1;min-height:0}
+    .sec-hd{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:0.03em;
+    }
+    .sec-meta{font-family:var(--ff-mono);font-size:11px;color:var(--accent)}
+
+    .style-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    .st-btn{
+      height:30px;padding:0 6px;border-radius:7px;border:1px solid var(--border);
+      background:var(--bg);color:var(--text);font-size:11.5px;font-weight:500;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      transition-property:background-color,border-color,color;transition-duration:120ms;
+    }
+    .st-btn:hover{border-color:var(--border-hi);color:var(--heading)}
+    .st-btn.on{
+      border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--bg));
+      color:var(--heading);font-weight:650;
+    }
+
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .field{display:flex;flex-direction:column;gap:3px}
+    .field.full{grid-column:1/-1}
+    .field label{font-size:11px;color:var(--muted)}
+    .in{
+      height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--border);
+      background:var(--bg);color:var(--heading);font-size:12.5px;
+      transition-property:border-color;transition-duration:120ms;
+    }
+    .in:focus{border-color:var(--accent)}
+
+    .seg{
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;
+      border-radius:8px;background:var(--bg);border:1px solid var(--border);
+    }
+    .seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .seg-btn{
+      height:26px;border:none;border-radius:5px;background:transparent;color:var(--muted);
+      font-size:11.5px;font-weight:500;
+      transition-property:background-color,color;transition-duration:120ms;
+    }
+    .seg-btn:hover{color:var(--heading)}
+    .seg-btn.on{background:var(--surface2);color:var(--heading);font-weight:600}
+
+    /* 50 款图版编号快选网格（局部可滚） */
+    .plate-grid{
+      flex:1;min-height:84px;overflow-y:auto;scrollbar-width:thin;
+      display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+      align-content:start;padding-right:2px;
+    }
+    .pl-btn{
+      height:30px;padding:0 6px;border-radius:6px;border:1px solid var(--border);
+      background:var(--bg);color:var(--text);font-family:var(--ff-mono);font-size:11px;
+      display:inline-flex;align-items:center;justify-content:center;gap:5px;
+      transition-property:border-color,background-color,color;transition-duration:110ms;
+    }
+    .pl-btn:hover{border-color:var(--border-hi);color:var(--heading)}
+    .pl-btn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--heading);font-weight:700}
+    .pl-dot{width:7px;height:7px;border-radius:50%;border:1px solid rgba(128,128,128,0.4);flex-shrink:0}
+
+    .act-row{display:flex;align-items:center;gap:7px;flex-shrink:0}
+    .btn{
+      height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--border);
+      background:var(--bg);color:var(--heading);font-size:12.5px;font-weight:550;
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+      transition-property:background-color,border-color,opacity;transition-duration:120ms;
+    }
+    .btn:hover{border-color:var(--border-hi);background:var(--surface2)}
+    .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:650}
+    .btn.primary:hover{opacity:0.92;background:var(--accent)}
+    .btn.grow{flex:1;min-width:0}
+
+    .foot{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+      padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);
+      flex-shrink:0;
+    }
+    .foot a:hover{color:var(--accent)}
+
+    /* 右侧实时 300:378 Canvas 舞台与实时对比度质检条 */
+    .stage{
+      position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:16px;padding:24px;overflow:hidden;
+      background-color:var(--bg);
+      background-image:radial-gradient(var(--stage-dot) 1px,transparent 1px);
+      background-size:18px 18px;
+    }
+    .canvas-shell{
+      position:relative;display:flex;align-items:center;justify-content:center;
+      max-height:calc(100dvh - 120px);aspect-ratio:300/378;height:min(74dvh,640px);
+    }
+    #previewCanvas{
+      width:100%;height:100%;display:block;border-radius:10px;
+      box-shadow:0 24px 64px rgba(0,0,0,0.42),0 2px 10px rgba(0,0,0,0.22);
+    }
+    #previewCanvas.is-stamp{border-radius:0;box-shadow:none;filter:drop-shadow(0 16px 28px rgba(0,0,0,0.34))}
+
+    .qa-bar{
+      display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;
+      padding:8px 14px;border-radius:9px;background:var(--surface);border:1px solid var(--border);
+      font-family:var(--ff-mono);font-size:11.5px;color:var(--muted);
+    }
+    .qa-bar strong{color:var(--heading);font-weight:600}
+    .qa-ok{color:var(--ok);font-weight:700}
+    .qa-warn{color:var(--warn);font-weight:700}
+
+    @media (max-width:920px){
+      html,body{height:auto;overflow:auto}
+      .studio{display:flex;flex-direction:column;height:auto;overflow:visible}
+      .stage{order:-1;min-height:460px;padding:18px}
+      .canvas-shell{height:min(54dvh,420px)}
+      .panel{border-right:none;border-top:1px solid var(--border);overflow:visible}
+      .plate-grid{max-height:176px}
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <aside class="panel">
+      <header class="hd">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h6"/>
+            </svg>
+          </span>
+          <div>
+            <div class="b-title">MoYueCoverStudio</div>
+            <div class="b-sub">8 流派 × 50 图版 · 纯 Canvas 2D 书封引擎</div>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="切换工作台明暗主题">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+      </header>
+
+      <div class="sec">
+        <div class="sec-hd"><span>界面流派（400 款离线算法）</span><span id="styleCount" class="sec-meta">50 版</span></div>
+        <div id="styleGrid" class="style-grid"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-hd"><span>书封文案与模式</span><span id="layoutMeta" class="sec-meta">bottom</span></div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="inTitle">书名</label>
+            <input id="inTitle" class="in" type="text" value="墨阅开源导览" maxlength="24" />
+          </div>
+          <div class="field">
+            <label for="inEyebrow">眉标</label>
+            <input id="inEyebrow" class="in" type="text" value="MOYUE v3.0" maxlength="18" />
+          </div>
+          <div class="field">
+            <label for="inSub">副标题 / 作者</label>
+            <input id="inSub" class="in" type="text" value="零依赖离线阅读器" maxlength="24" />
+          </div>
+        </div>
+        <div class="seg" id="modeSeg">
+          <button type="button" class="seg-btn on" data-mode="titled">含书名成品</button>
+          <button type="button" class="seg-btn" data-mode="raw">纯底图（无字）</button>
+          <button type="button" class="seg-btn" data-mode="zone">显示安全区</button>
+        </div>
+      </div>
+
+      <div class="sec grow">
+        <div class="sec-hd">
+          <span id="plateNameLbl">图版精选 (#01)</span>
+          <button type="button" class="st-btn" id="randBtn" style="height:24px;padding:0 8px">随机一版</button>
+        </div>
+        <div id="plateGrid" class="plate-grid"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-hd"><span>导出分辨率</span><span id="scaleMeta" class="sec-meta">600 × 756 (2x)</span></div>
+        <div class="seg" id="scaleSeg">
+          <button type="button" class="seg-btn" data-scale="1">300×378 (1x)</button>
+          <button type="button" class="seg-btn on" data-scale="2">600×756 (2x)</button>
+          <button type="button" class="seg-btn" data-scale="3">900×1134 (3x)</button>
+        </div>
+        <div class="act-row">
+          <button type="button" class="btn primary grow" id="exportPngBtn">导出 PNG</button>
+          <button type="button" class="btn grow" id="exportWebpBtn">导出 WebP</button>
+        </div>
+      </div>
+
+      <footer class="foot">
+        <a href="https://github.com/waw666waw666/MoYueReader" target="_blank" rel="noopener">墨阅阅读器 App</a>
+        <a href="https://waw666waw666.github.io/moyue-demo/" target="_blank" rel="noopener">阅读器在线 Demo</a>
+        <a href="https://github.com/waw666waw666/MoYueCoverStudio" target="_blank" rel="noopener">GitHub 源码</a>
+      </footer>
+    </aside>
+
+    <main class="stage">
+      <div class="canvas-shell">
+        <canvas id="previewCanvas" width="600" height="756"></canvas>
+      </div>
+      <div id="qaBar" class="qa-bar">
+        <span>图版 <strong id="qaId">#01</strong></span>
+        <span>文字区 <strong id="qaLay">bottom</strong></span>
+        <span>WCAG 对比度 <strong id="qaCr" class="qa-ok">--</strong></span>
+        <span>安全区覆盖 <strong id="qaCov">100%</strong></span>
+      </div>
+    </main>
+  </div>
+
+  <script src="src/common.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const STYLES = [
+        { id: 'minimal',       name: '极简' },
+        { id: 'sketch',        name: '手绘' },
+        { id: 'brutal',        name: '波普' },
+        { id: 'industrial',    name: '工业' },
+        { id: 'song_classic',  name: '线装' },
+        { id: 'stamp_journal', name: '邮票' },
+        { id: 'eink_retro',    name: '墨水屏' },
+        { id: 'bauhaus',       name: '包豪斯' },
+      ];
+
+      const loaded = new Map();
+      let curStyle = 'minimal';
+      let curIdx = 0;
+      let curMode = 'titled'; // titled | raw | zone
+      let curScale = 2;
+
+      const canvas = document.getElementById('previewCanvas');
+      const ctx = canvas.getContext('2d');
+      const inTitle = document.getElementById('inTitle');
+      const inEyebrow = document.getElementById('inEyebrow');
+      const inSub = document.getElementById('inSub');
+      const plateGrid = document.getElementById('plateGrid');
+      const plateNameLbl = document.getElementById('plateNameLbl');
+      const layoutMeta = document.getElementById('layoutMeta');
+      const scaleMeta = document.getElementById('scaleMeta');
+      const qaId = document.getElementById('qaId');
+      const qaLay = document.getElementById('qaLay');
+      const qaCr = document.getElementById('qaCr');
+      const qaCov = document.getElementById('qaCov');
+
+      function loadArtist(styleId) {
+        if (window.COVER_ARTISTS && window.COVER_ARTISTS[styleId]) return Promise.resolve();
+        if (loaded.has(styleId)) return loaded.get(styleId);
+        const p = new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = `src/art_${styleId}.js`;
+          sc.onload = () => resolve();
+          sc.onerror = () => reject(new Error(`Failed to load src/art_${styleId}.js`));
+          document.body.appendChild(sc);
+        });
+        loaded.set(styleId, p);
+        return p;
+      }
+
+      function hexToRgb(hex) {
+        let s = String(hex || '#000000').replace('#', '').trim();
+        if (s.length === 3) s = s[0]+s[0]+s[1]+s[1]+s[2]+s[2];
+        const n = parseInt(s, 16) || 0;
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function relLum([r, g, b]) {
+        const f = (c) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      }
+      function contrastRatio(c1, c2) {
+        const l1 = relLum(c1), l2 = relLum(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function measureSafeZone(targetCanvas, layout, inkHex) {
+        const z = window.CoverCommon.SAFE_ZONES[layout] || window.CoverCommon.SAFE_ZONES.bottom;
+        const g = targetCanvas.getContext('2d', { willReadFrequently: true });
+        const img = g.getImageData(z.x, z.y, z.w, z.h).data;
+        let rSum = 0, gSum = 0, bSum = 0, cnt = 0, total = z.w * z.h;
+        for (let i = 0; i < img.length; i += 4) {
+          if (img[i + 3] > 200) {
+            rSum += img[i]; gSum += img[i + 1]; bSum += img[i + 2]; cnt++;
+          }
+        }
+        const cov = total > 0 ? (cnt / total) : 0;
+        if (cnt < 20) return { cr: 1, cov };
+        const mean = [rSum / cnt, gSum / cnt, bSum / cnt];
+        return { cr: contrastRatio(hexToRgb(inkHex), mean), cov };
+      }
+
+      function drawTypographyOverlay(g, layout, pal, title, eyebrow, sub) {
+        const z = window.CoverCommon.SAFE_ZONES[layout] || window.CoverCommon.SAFE_ZONES.bottom;
+        const ink = pal.ink || '#111111';
+        const muted = pal.muted || ink;
+        const acc = pal.acc || ink;
+        const isSerif = curStyle === 'song_classic' || curStyle === 'eink_retro';
+        const ffTitle = isSerif
+          ? '"Noto Serif SC","Songti SC","STSong","SimSun",serif'
+          : '-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif';
+
+        g.save();
+        g.textBaseline = 'top';
+
+        if (z.align === 'vertical') {
+          const chars = Array.from(String(title || '墨阅')).slice(0, 8);
+          const fSize = chars.length > 6 ? 34 : 40;
+          g.font = `700 ${fSize}px ${ffTitle}`;
+          g.fillStyle = ink;
+          g.textAlign = 'center';
+          const cx = z.x + z.w / 2;
+          let cy = z.y + 18;
+          for (const ch of chars) {
+            g.fillText(ch, cx, cy);
+            cy += fSize + 8;
+          }
+          // Vertical seal
+          const sw = 32;
+          const sy = z.y + z.h - sw - 16;
+          g.fillStyle = acc;
+          g.fillRect(cx - sw / 2, sy, sw, sw);
+          g.fillStyle = contrastRatio(hexToRgb(acc), [255, 255, 255]) >= 3.5 ? '#ffffff' : '#111111';
+          g.font = `700 20px ${ffTitle}`;
+          g.textBaseline = 'middle';
+          g.fillText((chars[0] || '墨'), cx, sy + sw / 2 + 1);
+          g.restore();
+          return;
+        }
+
+        const isStamp = layout.startsWith('stamp_');
+        const ebSize = isStamp ? 19 : 21;
+        const tStr = String(title || '未命名文档').trim();
+        let tSize = isStamp ? (tStr.length > 7 ? 32 : 38) : (tStr.length > 8 ? 36 : 44);
+        const subSize = isStamp ? 18 : 21;
+
+        g.font = `700 ${tSize}px ${ffTitle}`;
+        const lines = [];
+        let cur = '';
+        for (const ch of Array.from(tStr)) {
+          if (g.measureText(cur + ch).width > z.w - 8 && cur) {
+            lines.push(cur);
+            cur = ch;
+          } else {
+            cur += ch;
+          }
+        }
+        if (cur) lines.push(cur);
+        const showLines = lines.slice(0, 2);
+
+        const lhEb = eyebrow ? (ebSize + 10) : 0;
+        const lhT = tSize + 10;
+        const lhSub = sub ? (subSize + 8) : 0;
+        const totalH = lhEb + showLines.length * lhT + lhSub;
+
+        let ty = z.y + (z.h - totalH) / 2;
+        if (layout === 'bottom' || layout === 'bottom_right') ty = z.y + z.h - totalH - 6;
+        else if (layout === 'top' || layout === 'top_right') ty = z.y + 6;
+
+        const tx = z.align === 'center' ? (z.x + z.w / 2) : (z.align === 'right' ? (z.x + z.w) : z.x);
+        g.textAlign = z.align === 'center' ? 'center' : (z.align === 'right' ? 'right' : 'left');
+
+        if (eyebrow) {
+          g.font = `700 ${ebSize}px ui-monospace,SFMono-Regular,Menlo,monospace`;
+          g.fillStyle = acc;
+          g.fillText(eyebrow, tx, ty);
+          ty += lhEb;
+        }
+        g.font = `700 ${tSize}px ${ffTitle}`;
+        g.fillStyle = ink;
+        for (const ln of showLines) {
+          g.fillText(ln, tx, ty);
+          ty += lhT;
+        }
+        if (sub) {
+          g.font = `500 ${subSize}px ${ffTitle}`;
+          g.fillStyle = muted;
+          g.fillText(sub, tx, ty + 4);
+        }
+        g.restore();
+      }
+
+      function renderToCanvas(targetCanvas, scaleMultiplier) {
+        const mod = window.COVER_ARTISTS && window.COVER_ARTISTS[curStyle];
+        if (!mod || !mod.plates || !mod.plates[curIdx]) return null;
+        const plate = mod.plates[curIdx];
+        const w = Math.round(300 * scaleMultiplier);
+        const h = Math.round(378 * scaleMultiplier);
+        targetCanvas.width = w;
+        targetCanvas.height = h;
+        const g = targetCanvas.getContext('2d');
+        g.setTransform(w / 600, 0, 0, h / 756, 0, 0);
+        g.clearRect(0, 0, 600, 756);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'source-over';
+        g.setLineDash([]);
+        const rng = window.CoverCommon.makeRng((curIdx + 1) * 7919 + curStyle.charCodeAt(0) * 101);
+        plate.render(g, rng, plate.pal, window.CoverCommon);
+        return plate;
+      }
+
+      function renderCurrent() {
+        const plate = renderToCanvas(canvas, 2);
+        if (!plate) return;
+        const lay = plate.layout || 'bottom';
+        const qa = measureSafeZone(canvas, lay, plate.pal.ink);
+
+        if (curMode === 'titled' || curMode === 'zone') {
+          drawTypographyOverlay(ctx, lay, plate.pal, inTitle.value.trim(), inEyebrow.value.trim(), inSub.value.trim());
+        }
+        if (curMode === 'zone') {
+          const z = window.CoverCommon.SAFE_ZONES[lay] || window.CoverCommon.SAFE_ZONES.bottom;
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.strokeStyle = '#ff4d4f';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 6]);
+          ctx.strokeRect(z.x, z.y, z.w, z.h);
+          ctx.restore();
+        }
+
+        canvas.classList.toggle('is-stamp', curStyle === 'stamp_journal');
+        const num = String(curIdx + 1).padStart(2, '0');
+        plateNameLbl.textContent = `#${num} · ${plate.name || plate.id || ''}`;
+        layoutMeta.textContent = lay;
+        qaId.textContent = `${curStyle} #${num}`;
+        qaLay.textContent = lay;
+        qaCr.textContent = `${qa.cr.toFixed(2)}:1`;
+        qaCr.className = qa.cr >= 4.5 ? 'qa-ok' : 'qa-warn';
+        qaCov.textContent = `${Math.round(qa.cov * 100)}%`;
+
+        plateGrid.querySelectorAll('.pl-btn').forEach((b) => {
+          b.classList.toggle('on', Number(b.getAttribute('data-pidx')) === curIdx);
+        });
+      }
+
+      function buildPlateGrid() {
+        const mod = window.COVER_ARTISTS && window.COVER_ARTISTS[curStyle];
+        if (!mod || !mod.plates) return;
+        document.getElementById('styleCount').textContent = `${mod.plates.length} 版`;
+        plateGrid.innerHTML = mod.plates.map((p, idx) =>
+          `<button type="button" class="pl-btn${idx === curIdx ? ' on' : ''}" data-pidx="${idx}" aria-label="图版 ${idx + 1}"><span class="pl-dot" style="background:${p.pal?.acc || '#888'}"></span><span>${String(idx + 1).padStart(2, '0')}</span></button>`
+        ).join('');
+        plateGrid.querySelectorAll('.pl-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            curIdx = Number(b.getAttribute('data-pidx'));
+            renderCurrent();
+          });
+        });
+      }
+
+      async function selectStyle(sid) {
+        curStyle = sid;
+        curIdx = 0;
+        document.querySelectorAll('#styleGrid .st-btn').forEach((b) => {
+          b.classList.toggle('on', b.getAttribute('data-st') === sid);
+        });
+        await loadArtist(sid);
+        buildPlateGrid();
+        renderCurrent();
+      }
+
+      function exportImage(mime, ext) {
+        const off = document.createElement('canvas');
+        const plate = renderToCanvas(off, curScale);
+        if (!plate) return;
+        if (curMode !== 'raw') {
+          const g = off.getContext('2d');
+          drawTypographyOverlay(g, plate.layout || 'bottom', plate.pal, inTitle.value.trim(), inEyebrow.value.trim(), inSub.value.trim());
+        }
+        const dataUrl = off.toDataURL(mime, 0.92);
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `moyue_${curStyle}_${String(curIdx + 1).padStart(2, '0')}_${curScale}x.${ext}`;
+        a.click();
+      }
+
+      // Bind UI controls
+      const sg = document.getElementById('styleGrid');
+      sg.innerHTML = STYLES.map((s) => `<button type="button" class="st-btn${s.id === curStyle ? ' on' : ''}" data-st="${s.id}">${s.name}</button>`).join('');
+      sg.querySelectorAll('.st-btn').forEach((b) => b.addEventListener('click', () => selectStyle(b.getAttribute('data-st'))));
+
+      document.querySelectorAll('#modeSeg .seg-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          curMode = b.getAttribute('data-mode') || 'titled';
+          document.querySelectorAll('#modeSeg .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
+          renderCurrent();
+        });
+      });
+
+      document.querySelectorAll('#scaleSeg .seg-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          curScale = Number(b.getAttribute('data-scale')) || 2;
+          document.querySelectorAll('#scaleSeg .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
+          scaleMeta.textContent = `${300 * curScale} × ${378 * curScale} (${curScale}x)`;
+        });
+      });
+
+      [inTitle, inEyebrow, inSub].forEach((el) => el.addEventListener('input', renderCurrent));
+      document.getElementById('randBtn').addEventListener('click', () => {
+        const mod = window.COVER_ARTISTS && window.COVER_ARTISTS[curStyle];
+        if (!mod || !mod.plates.length) return;
+        let next = Math.floor(Math.random() * mod.plates.length);
+        if (next === curIdx && mod.plates.length > 1) next = (next + 1) % mod.plates.length;
+        curIdx = next;
+        renderCurrent();
+      });
+      document.getElementById('exportPngBtn').addEventListener('click', () => exportImage('image/png', 'png'));
+      document.getElementById('exportWebpBtn').addEventListener('click', () => exportImage('image/webp', 'webp'));
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', cur);
+      });
+
+      selectStyle('minimal');
+    })();
+  </script>
+</body>
+</html>

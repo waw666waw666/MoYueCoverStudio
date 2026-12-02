@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>MoYueCoverStudio Batch Harness</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  canvas { display: block; width: 600px; height: 756px; }
+</style>
+</head>
+<body>
+<canvas id="outCanvas" width="600" height="756"></canvas>
+<script src="../src/common.js"></script>
+<script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const styles = (params.get('styles') || 'minimal').split(',').map(s => s.trim()).filter(Boolean);
+    window.__loadedPromise = Promise.all(styles.map(st => new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = `../src/art_${st}.js?t=${Date.now()}`;
+      sc.onload = () => resolve(st);
+      sc.onerror = () => reject(new Error(`Failed to load ../src/art_${st}.js`));
+      document.body.appendChild(sc);
+    })));
+
+    window.getStylePlates = (styleId) => {
+      const mod = window.COVER_ARTISTS[styleId];
+      if (!mod || !Array.isArray(mod.plates)) throw new Error(`Missing COVER_ARTISTS.${styleId}.plates`);
+      return mod.plates.map((p, idx) => ({
+        idx: idx + 1,
+        id: p.id || `${styleId}_${String(idx + 1).padStart(2, '0')}`,
+        name: p.name || p.id || `#${idx + 1}`,
+        layout: p.layout || 'bottom',
+        shape: p.shape || p.family || p.layout || 'std',
+        pal: p.pal,
+      }));
+    };
+
+    window.renderStylePlate = (styleId, zeroIdx) => {
+      const mod = window.COVER_ARTISTS[styleId];
+      const plate = mod.plates[zeroIdx];
+      const canvas = document.getElementById('outCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, 600, 756);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.setLineDash([]);
+      const rng = window.CoverCommon.makeRng((zeroIdx + 1) * 7919 + styleId.charCodeAt(0) * 101);
+      plate.render(ctx, rng, plate.pal, window.CoverCommon);
+      return canvas.toDataURL('image/png').slice(22);
+    };
+  })();
+</script>
+</body>
+</html>
